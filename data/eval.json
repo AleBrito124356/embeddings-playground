@@ -1,0 +1,16 @@
+[
+  {"id": "q01", "text": "how do I stop my code from breaking when I change it", "relevant": ["prog-04"]},
+  {"id": "q02", "text": "ship an app bundled with all of its dependencies", "relevant": ["prog-08"]},
+  {"id": "q03", "text": "the region around a black hole where light cannot get out", "relevant": ["space-02"]},
+  {"id": "q04", "text": "the biggest volcano anywhere in the solar system", "relevant": ["space-03"]},
+  {"id": "q05", "text": "turn the browned bits stuck to a pan into a sauce", "relevant": ["cook-06"]},
+  {"id": "q06", "text": "why should you let a steak rest after cooking", "relevant": ["cook-02"]},
+  {"id": "q07", "text": "earning interest on top of interest as your money grows", "relevant": ["fin-01"]},
+  {"id": "q08", "text": "a cheap way to invest in the entire stock market at once", "relevant": ["fin-03"]},
+  {"id": "q09", "text": "why does money left sitting in cash lose value", "relevant": ["fin-04"]},
+  {"id": "q10", "text": "how running is good for your heart", "relevant": ["health-01"]},
+  {"id": "q11", "text": "what happens in the brain while you are asleep", "relevant": ["health-02"]},
+  {"id": "q12", "text": "how do vaccines protect you from getting sick", "relevant": ["health-05"]},
+  {"id": "q13", "text": "spreading your money across assets to lower risk", "relevant": ["fin-02"]},
+  {"id": "q14", "text": "keeping broccoli bright green after boiling it", "relevant": ["cook-03"]}
+]
