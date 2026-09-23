@@ -20,7 +20,7 @@ from embeddings_playground.visualize import (
 HOSTILE = [
     Document("a", "</script><script>document.title='PWNED'</script>", "x"),
     Document("b", "<img src=x onerror=alert(1)> & <b>bold</b>", "<i>label</i>"),
-    Document("c", "line separator and paragraph separator", "x"),
+    Document("c", "line\u2028separator and paragraph\u2029separator", "x"),
     Document("d", "<!-- not a comment --> `${1+1}`", None),
 ]
 
@@ -32,10 +32,10 @@ def _points_from_html(page: str):
 
 
 def test_json_for_script_escapes_breakout_characters():
-    raw = json_for_script({"t": "</script><!-- &   "})
-    for bad in ("<", ">", "&", " ", " "):
+    raw = json_for_script({"t": "</script><!-- & \u2028\u2029"})
+    for bad in ("<", ">", "&", "\u2028", "\u2029"):
         assert bad not in raw
-    assert json.loads(raw) == {"t": "</script><!-- &   "}
+    assert json.loads(raw) == {"t": "</script><!-- & \u2028\u2029"}
 
 
 def test_hostile_text_cannot_break_out_of_the_script_block(tmp_path):
@@ -46,7 +46,7 @@ def test_hostile_text_cannot_break_out_of_the_script_block(tmp_path):
     assert page.lower().count("</script>") == 1  # only the template's own
     assert page.lower().count("<script") == 1
     assert "<img" not in page and "<b>bold" not in page
-    assert " " not in page and " " not in page
+    assert "\u2028" not in page and "\u2029" not in page
     # ...and the data still decodes to exactly the original text.
     points = _points_from_html(page)
     assert [p["text"] for p in points] == [d.text for d in HOSTILE]
@@ -111,3 +111,13 @@ def test_color_by_cluster(tmp_path, method):
     )
     labels = {p["label"] for p in _points_from_html(open(html, encoding="utf-8").read())}
     assert len(labels) >= 2 and all(label.startswith("cluster ") for label in labels)
+
+
+def test_umap_fallback_note_keeps_the_extra_name(tmp_path, monkeypatch, capsys):
+    import sys
+
+    monkeypatch.setitem(sys.modules, "umap", None)  # simulate umap-learn missing
+    visualize_corpus(provider_name="hash", out_prefix=str(tmp_path / "m"), method="umap")
+    out = capsys.readouterr().out
+    assert 'pip install "embeddings-playground[umap]"' in out  # not eaten as rich markup
+    assert "with PCA" in out

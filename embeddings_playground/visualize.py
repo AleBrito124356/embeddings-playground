@@ -367,8 +367,8 @@ def json_for_script(obj: Any) -> str:
         text.replace("&", "\\u0026")
         .replace("<", "\\u003c")
         .replace(">", "\\u003e")
-        .replace(" ", "\\u2028")
-        .replace(" ", "\\u2029")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
     )
 
 
@@ -427,9 +427,10 @@ def visualize_corpus(
     embeddings = provider.embed_documents([d.text for d in documents])
     coords, used = reduce_2d(embeddings, method=method)
     if method == "umap" and used == "pca":
+        hint = escape('pip install "embeddings-playground[umap]"')
         console.print(
             "[yellow]note:[/yellow] umap-learn is not installed (or failed), so the map "
-            'uses PCA. pip install "embeddings-playground[umap]" for UMAP.'
+            f"uses PCA. {hint} for UMAP."
         )
 
     if color_by == "label" and not has_labels(documents):

@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import os
 
 import pytest
 
 from embeddings_playground import cli
 
-openai = pytest.importorskip("openai")
 
 
 @pytest.fixture(autouse=True)
@@ -49,16 +49,17 @@ class _FailingOpenAI:
 
 
 @pytest.mark.parametrize(
-    "error, expected",
+    "error_name, status, expected",
     [
-        (lambda: _sdk_error(openai.APIConnectionError, "Connection error."), "Could not reach NVIDIA NIM"),
-        (lambda: _sdk_error(openai.AuthenticationError, "Error code: 401", 401), "rejected the API key"),
-        (lambda: _sdk_error(openai.RateLimitError, "Error code: 429", 429), "rate limit"),
+        ("APIConnectionError", None, "Could not reach NVIDIA NIM"),
+        ("AuthenticationError", 401, "rejected the API key"),
+        ("RateLimitError", 429, "rate limit"),
     ],
 )
-def test_nim_api_failures_exit_1_without_traceback(monkeypatch, capsys, error, expected):
+def test_nim_api_failures_exit_1_without_traceback(monkeypatch, capsys, error_name, status, expected):
+    openai = pytest.importorskip("openai")  # only these tests need the [nim] extra
     monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-dummy-offline")
-    _FailingOpenAI.error = error()
+    _FailingOpenAI.error = _sdk_error(getattr(openai, error_name), "simulated", status)
     monkeypatch.setattr(openai, "OpenAI", _FailingOpenAI)
     code = cli.main(["search", "hello", "--provider", "nim", "--no-cache"])
     err = capsys.readouterr().err
@@ -66,6 +67,7 @@ def test_nim_api_failures_exit_1_without_traceback(monkeypatch, capsys, error, e
     assert expected in err
     assert "Traceback" not in err
     assert "--provider hash" in err  # always points at the offline way out
+    assert _FailingOpenAI.created >= 1  # the fake client really was used
 
 
 def test_missing_nim_key_is_friendly(capsys):
@@ -124,3 +126,99 @@ def test_dedup_missing_column_exits_1(capsys):
 def test_no_nim_and_labeler_nim_conflict(capsys):
     assert cli.main(["cluster", "--provider", "hash", "--no-nim", "--labeler", "nim"]) == 1
     assert "contradicts" in capsys.readouterr().err
+
+
+# --- end-to-end smoke of every subcommand, offline, into tmp_path -------------
+
+FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
+
+
+def test_search_smoke(capsys):
+    assert cli.main(["search", "how do I stop my code from breaking", "--provider", "hash", "-k", "3"]) == 0
+    out = capsys.readouterr().out
+    assert "Semantic search" in out and "Lexical baseline" in out
+
+
+def test_search_on_your_own_csv(capsys):
+    code = cli.main([
+        "search", "reset my password", "--provider", "hash", "-k", "2",
+        "--corpus", os.path.join(FIXTURES, "support_tickets.csv"),
+        "--text-column", "body", "--id-column", "ticket_id",
+    ])
+    assert code == 0
+    assert "T-10" in capsys.readouterr().out
+
+
+def test_viz_smoke(tmp_path):
+    assert cli.main(["viz", "--provider", "hash", "--method", "pca", "--out", "maps/corpus"]) == 0
+    assert (tmp_path / "maps" / "corpus.png").stat().st_size > 5_000
+    assert "const POINTS" in (tmp_path / "maps" / "corpus.html").read_text(encoding="utf-8")
+
+
+def test_cluster_smoke_on_bundled_and_unlabeled_data(tmp_path, capsys):
+    assert cli.main(["cluster", "--provider", "hash", "-k", "5", "--labeler", "keywords"]) == 0
+    out = capsys.readouterr().out
+    assert "purity" in out and "adjusted Rand" in out
+    code = cli.main([
+        "cluster", "--provider", "hash", "--corpus", os.path.join(FIXTURES, "support_tickets.csv"),
+        "--text-column", "body", "--output", "tickets_clusters.csv",
+    ])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "keywords (c-TF-IDF)" in out and "purity" not in out
+    assert (tmp_path / "tickets_clusters.csv").exists()
+
+
+def test_compare_smoke_with_report(tmp_path, capsys):
+    code = cli.main(["compare", "--providers", "hash,bm25", "--bootstrap", "300", "--report", "out/bakeoff"])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "Is it really better?" in out
+    data = json.loads((tmp_path / "out" / "bakeoff.json").read_text(encoding="utf-8"))
+    assert data["config"]["n_queries"] == 40
+    assert (tmp_path / "out" / "bakeoff.md").exists()
+
+
+def test_compare_byo_corpus_needs_matching_eval(tmp_path, capsys):
+    corpus = tmp_path / "docs.csv"
+    corpus.write_text("id,text\na,rockets and orbits\nb,bread and flour\nc,bonds and coupons\n", encoding="utf-8")
+    assert cli.main(["compare", "--providers", "bm25", "--corpus", str(corpus)]) == 1
+    assert "needs a matching --eval" in capsys.readouterr().err
+    evalset = tmp_path / "eval.csv"
+    evalset.write_text("text,relevant\norbiting rockets,a\nflour,b;c\n", encoding="utf-8")
+    assert cli.main(["compare", "--providers", "hash,bm25", "--corpus", str(corpus), "--eval", str(evalset), "--k", "1,2"]) == 0
+    bad = tmp_path / "bad.csv"
+    bad.write_text("text,relevant\nx,zzz\n", encoding="utf-8")
+    assert cli.main(["compare", "--providers", "bm25", "--corpus", str(corpus), "--eval", str(bad)]) == 1
+    assert "not in the corpus" in capsys.readouterr().err
+
+
+def test_dedup_smoke(tmp_path, capsys):
+    code = cli.main(["dedup", "--provider", "hash", "--threshold", "0.25", "--output", "d.csv", "--block-size", "5"])
+    assert code == 0
+    import csv
+
+    rows = list(csv.DictReader(open(tmp_path / "d.csv", encoding="utf-8")))
+    assert len(rows) == 16
+    assert sum(r["is_near_duplicate"] == "True" for r in rows) == 8
+    assert "4 group(s)" in capsys.readouterr().out
+
+
+def test_demo_smoke(tmp_path, capsys):
+    assert cli.main(["demo", "--out", "demo"]) == 0
+    written = sorted(p.name for p in (tmp_path / "demo").iterdir())
+    assert written == [
+        "bakeoff.json", "bakeoff.md", "clusters.csv", "corpus_map.html", "corpus_map.png",
+        "dedup_annotated.csv",
+    ]
+    out = capsys.readouterr().out
+    assert "1/5" in out and "5/5" in out
+
+
+def test_help_lists_every_command(capsys):
+    with pytest.raises(SystemExit) as info:
+        cli.main(["--help"])
+    assert info.value.code == 0
+    out = capsys.readouterr().out
+    for command in ("search", "viz", "cluster", "compare", "dedup", "demo"):
+        assert command in out
