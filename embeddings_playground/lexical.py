@@ -28,9 +28,9 @@ STOPWORDS = frozenset(
     him himself his how however i if in into is it its itself just least less
     let like lot made make makes many may me might more most much must my myself
     need needs no nor not now of off often on once one only or other others our
-    ours ourselves out over own per quite rather really s same see seem seems
+    ours ourselves out over own per please quite rather really s same see seem seems
     several shall she should since so some something still such t than that the
-    their theirs them themselves then there these they this those though through
+    thank thanks their theirs them themselves then there these they this those though through
     thus to too under until up upon us use used uses using very via was way we
     well were what whatever when where whether which while who whom whose why
     will with within without would yet you your yours yourself yourselves

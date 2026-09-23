@@ -164,7 +164,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_cluster.add_argument(
         "-k", "--k", type=_positive_int, default=None, help="fix k (default: auto)"
     )
-    p_cluster.add_argument("--no-nim", action="store_true", help="skip NIM auto-labeling")
+    p_cluster.add_argument(
+        "--labeler",
+        default="auto",
+        choices=["auto", "nim", "keywords", "majority"],
+        help="how clusters are named: nim (LLM), keywords (c-TF-IDF, offline) or majority "
+        "(the corpus's own label column). auto = nim if NVIDIA_API_KEY is set, else keywords",
+    )
+    p_cluster.add_argument(
+        "--no-nim",
+        action="store_true",
+        help="never call NIM: majority labels on labeled data, keywords otherwise",
+    )
+    p_cluster.add_argument("--seed", type=int, default=42, help="KMeans seed (default: 42)")
+    p_cluster.add_argument(
+        "--output", default=None, help="also write per-document assignments to this CSV"
+    )
     _add_corpus_args(p_cluster)
 
     # compare ----------------------------------------------------------------
@@ -210,6 +225,12 @@ def build_parser() -> argparse.ArgumentParser:
     _add_provider(p_dedup)
     p_dedup.add_argument(
         "--threshold", type=_unit_interval, default=0.9, help="cosine threshold in (0, 1]"
+    )
+    p_dedup.add_argument(
+        "--block-size",
+        type=_positive_int,
+        default=None,
+        help="rows compared per matrix block (default: auto, ~128 MB per block)",
     )
 
     # demo -------------------------------------------------------------------
@@ -276,12 +297,18 @@ def main(argv=None) -> int:
         elif args.command == "cluster":
             from .cluster import run_cluster
 
+            labeler = None if args.labeler == "auto" else args.labeler
+            if args.no_nim and labeler == "nim":
+                raise UsageError("--no-nim contradicts --labeler nim; drop one of them.")
             run_cluster(
                 provider_name=args.provider,
                 k=args.k,
                 use_nim=not args.no_nim,
                 documents=_load_docs(args),
                 use_cache=use_cache,
+                labeler=labeler,
+                output=args.output,
+                seed=args.seed,
             )
         elif args.command == "compare":
             from .compare import render_bakeoff, run_bakeoff
@@ -322,6 +349,7 @@ def main(argv=None) -> int:
                 provider_name=args.provider,
                 threshold=args.threshold,
                 use_cache=use_cache,
+                block_size=args.block_size,
             )
         elif args.command == "demo":
             from .demo import run_demo

@@ -106,3 +106,21 @@ def test_env_var_sets_default_provider(monkeypatch, capsys):
     monkeypatch.setenv("EMBEDDINGS_PROVIDER", "offline")
     assert cli.main(["search", "black hole light", "-k", "2"]) == 0
     assert "provider: hash" in capsys.readouterr().out
+
+
+def test_cluster_k_larger_than_corpus_exits_1(capsys):
+    assert cli.main(["cluster", "--provider", "hash", "-k", "50"]) == 1
+    err = capsys.readouterr().err
+    assert "-k 50 is out of range: 40 documents allow 2 to 39 clusters" in err
+    assert "Traceback" not in err
+
+
+def test_dedup_missing_column_exits_1(capsys):
+    assert cli.main(["dedup", "--provider", "hash", "--column", "body", "--output", "o.csv"]) == 1
+    err = capsys.readouterr().err
+    assert "column 'body' not found" in err and "['id', 'text']" in err
+
+
+def test_no_nim_and_labeler_nim_conflict(capsys):
+    assert cli.main(["cluster", "--provider", "hash", "--no-nim", "--labeler", "nim"]) == 1
+    assert "contradicts" in capsys.readouterr().err

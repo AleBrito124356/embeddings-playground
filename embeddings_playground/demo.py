@@ -57,8 +57,10 @@ def run_demo(out_dir: str = "results/demo", method: str = "pca") -> Dict[str, st
     )
     console.print()
 
-    section("2/5  cluster: auto-k KMeans")
-    run_cluster(provider_name="hash", use_nim=False)
+    section("2/5  cluster: auto-k KMeans, keyword names, scored against the labels")
+    clusters_csv = os.path.join(out_dir, "clusters.csv")
+    run_cluster(provider_name="hash", labeler="keywords", output=clusters_csv)
+    paths["clusters_csv"] = clusters_csv
 
     section("3/5  compare: retrieval bake-off on the bundled eval set")
     result = run_bakeoff(["hash", "bm25"])
