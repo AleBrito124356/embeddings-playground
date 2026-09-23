@@ -97,8 +97,10 @@ def label_cluster_with_nim(members: Sequence[str], model: Optional[str] = None) 
 def _majority_label(indices: Sequence[int], documents: Sequence[Document]) -> str:
     counts: Dict[str, int] = {}
     for i in indices:
-        counts[documents[i].label] = counts.get(documents[i].label, 0) + 1
-    return max(counts, key=counts.get) if counts else "cluster"
+        label = documents[i].label
+        if label:
+            counts[label] = counts.get(label, 0) + 1
+    return max(counts, key=counts.get) if counts else "unlabeled"
 
 
 @dataclass

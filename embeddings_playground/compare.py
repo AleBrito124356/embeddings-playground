@@ -14,7 +14,8 @@ from typing import Dict, List, Optional, Sequence
 import numpy as np
 
 from .corpus import Document, EvalQuery, load_corpus, load_eval
-from .embed import EmbeddingProvider, get_provider
+from .embed import EmbeddingProvider, canonical_provider_name, get_provider
+from .errors import EmbeddingsPlaygroundError
 from .metrics import (
     average_recall_at_k,
     cosine_similarity_matrix,
@@ -27,7 +28,7 @@ def _topic_of(query: EvalQuery, doc_by_id: Dict[str, Document]) -> str:
     """Task label for a query: the label of its first relevant document."""
     for doc_id in query.relevant:
         if doc_id in doc_by_id:
-            return doc_by_id[doc_id].label
+            return doc_by_id[doc_id].label or "unlabeled"
     return "other"
 
 
@@ -126,16 +127,18 @@ def run_bakeoff(
 ) -> BakeoffResult:
     """Evaluate every requested provider and compute results. Skips failures."""
     documents = list(documents) if documents is not None else load_corpus()
-    queries = list(queries) if queries is not None else load_eval()
+    queries = list(queries) if queries is not None else load_eval(documents=documents)
     ks = list(ks)
+    # Unknown names are a usage error, not something to skip silently.
+    names = list(dict.fromkeys(canonical_provider_name(n) for n in provider_names))
 
     scores: List[ProviderScore] = []
     skipped: Dict[str, str] = {}
-    for name in provider_names:
+    for name in names:
         try:
             provider = get_provider(name, use_cache=use_cache)
             scores.append(evaluate_provider(provider, documents, queries, ks))
-        except Exception as exc:  # provider unavailable / no key / offline
+        except EmbeddingsPlaygroundError as exc:  # unavailable / no key / offline
             skipped[name] = str(exc).splitlines()[0]
 
     return BakeoffResult(ks=ks, scores=scores, skipped=skipped)
@@ -144,12 +147,13 @@ def run_bakeoff(
 def render_bakeoff(result: BakeoffResult) -> None:
     """Pretty-print a bake-off result with a per-task winner breakdown."""
     from rich.console import Console
+    from rich.markup import escape
     from rich.table import Table
 
     console = Console()
 
     for name, reason in result.skipped.items():
-        console.print(f"[yellow]skipped {name}:[/yellow] {reason}")
+        console.print(f"[yellow]skipped {name}:[/yellow] {escape(reason)}")
 
     if not result.scores:
         console.print("[red]No providers were available to evaluate.[/red]")

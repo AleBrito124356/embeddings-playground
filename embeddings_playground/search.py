@@ -8,9 +8,10 @@ where embeddings pull ahead.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Optional, Sequence
+from typing import List, Optional, Sequence, Tuple
 
 import numpy as np
+from rich.markup import escape
 
 from .corpus import Document, load_corpus
 from .embed import EmbeddingProvider, get_provider
@@ -67,8 +68,12 @@ def run_search(
     with_bm25: bool = True,
     documents: Optional[Sequence[Document]] = None,
     use_cache: bool = True,
-) -> None:
-    """CLI entry point: run semantic (and optionally BM25) search and print it."""
+) -> Tuple[List[SearchHit], List[SearchHit]]:
+    """CLI entry point: run semantic (and optionally BM25) search and print it.
+
+    Returns ``(semantic_hits, bm25_hits)`` so callers and tests can inspect the
+    exact rows that were printed.
+    """
     from rich.console import Console
     from rich.table import Table
 
@@ -76,17 +81,31 @@ def run_search(
     documents = list(documents) if documents is not None else load_corpus()
     provider = get_provider(provider_name, use_cache=use_cache)
 
+    console.print()
     console.print(
-        f"\n[bold]Query:[/bold] {query}   "
-        f"[dim](provider: {provider.name} / {provider.model})[/dim]\n"
+        f"[bold]Query:[/bold] {escape(query)}   "
+        f"[dim](provider: {provider.name} / {escape(provider.model)}, "
+        f"{len(documents)} docs)[/dim]"
     )
+    console.print()
 
     semantic = SemanticSearch(provider, documents)
-    _render_hits(console, Table, f"Semantic search  (cosine)", semantic.search(query, k))
+    semantic_hits = semantic.search(query, k)
+    _render_hits(console, Table, "Semantic search  (cosine)", semantic_hits)
 
+    lexical_hits: List[SearchHit] = []
     if with_bm25:
         lexical = LexicalSearch(documents)
-        _render_hits(console, Table, "Lexical baseline  (BM25)", lexical.search(query, k))
+        # A BM25 score of 0 means "shares no token with the query" -- listing
+        # those rows as results would be noise dressed up as a ranking.
+        lexical_hits = [h for h in lexical.search(query, k) if h.score > 0]
+        if lexical_hits:
+            _render_hits(console, Table, "Lexical baseline  (BM25)", lexical_hits)
+        else:
+            console.print("[bold]Lexical baseline  (BM25)[/bold]")
+            console.print("  [yellow]no document shares a single word with the query[/yellow]")
+            console.print()
+    return semantic_hits, lexical_hits
 
 
 def _render_hits(console, table_cls, title: str, hits: List[SearchHit]) -> None:
@@ -100,9 +119,9 @@ def _render_hits(console, table_cls, title: str, hits: List[SearchHit]) -> None:
         table.add_row(
             str(hit.rank),
             f"{hit.score:.3f}",
-            hit.document.label,
-            hit.document.id,
-            hit.document.text,
+            escape(hit.document.label or "-"),
+            escape(hit.document.id),
+            escape(hit.document.text),
         )
     console.print(table)
     console.print()

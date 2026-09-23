@@ -10,14 +10,43 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from typing import List, Sequence, Tuple
+from typing import List, Optional, Sequence, Tuple
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
+
+# A compact English function-word list. Used to strip non-content words for
+# keyword cluster labels (c-TF-IDF), for the offline ``hash`` embedding, and by
+# the eval-set test that proves the "paraphrase" queries share no content word
+# with their answer. BM25 itself deliberately keeps every token -- it is the
+# literal-matching baseline.
+STOPWORDS = frozenset(
+    """
+    a about above after again against all almost also am an and any are as at be
+    because been before being below between both but by can cannot could did do
+    does doing done down during each either else enough etc even ever every few
+    for from further get gets got had has have having he her here hers herself
+    him himself his how however i if in into is it its itself just least less
+    let like lot made make makes many may me might more most much must my myself
+    need needs no nor not now of off often on once one only or other others our
+    ours ourselves out over own per quite rather really s same see seem seems
+    several shall she should since so some something still such t than that the
+    their theirs them themselves then there these they this those though through
+    thus to too under until up upon us use used uses using very via was way we
+    well were what whatever when where whether which while who whom whose why
+    will with within without would yet you your yours yourself yourselves
+    """.split()
+)
 
 
 def tokenize(text: str) -> List[str]:
     """Lowercase and split into alphanumeric word tokens."""
     return _TOKEN_RE.findall(text.lower())
+
+
+def content_words(text: str, stopwords: Optional[frozenset] = None) -> List[str]:
+    """Tokens of ``text`` minus stopwords and 1-character tokens, in order."""
+    stop = STOPWORDS if stopwords is None else stopwords
+    return [t for t in tokenize(text) if len(t) > 1 and t not in stop]
 
 
 class BM25:

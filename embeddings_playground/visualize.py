@@ -16,7 +16,7 @@ from typing import List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from .corpus import Document, load_corpus
+from .corpus import Document, has_labels, load_corpus
 from .embed import EmbeddingProvider, get_provider
 from .metrics import l2_normalize
 
@@ -319,6 +319,13 @@ def visualize_corpus(
 
     embeddings = provider.embed_documents([d.text for d in documents])
     coords, used = reduce_2d(embeddings, method=method)
+
+    if color_by == "label" and not has_labels(documents):
+        console.print(
+            "[yellow]note:[/yellow] the corpus has no labels (or not on every document), "
+            "so points are colored by KMeans cluster instead."
+        )
+        color_by = "cluster"
 
     if color_by == "cluster":
         from .cluster import choose_k, kmeans_cluster
