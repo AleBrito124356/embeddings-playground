@@ -36,6 +36,7 @@ def run_demo(out_dir: str = "results/demo", method: str = "pca") -> Dict[str, st
     from .visualize import visualize_corpus
 
     console = Console()
+    out_dir = os.path.normpath(out_dir)
     os.makedirs(out_dir, exist_ok=True)
     paths: Dict[str, str] = {}
 
@@ -90,6 +91,6 @@ def run_demo(out_dir: str = "results/demo", method: str = "pca") -> Dict[str, st
         console.print(f"  {key:<12} {path}")
     console.print(
         "\nNext: add a real embedding model and rerun the bake-off, e.g.\n"
-        "  embeddings-playground compare --providers nim,ollama,hash\n"
+        "  embeddings-playground compare --providers nim,ollama,st,hash,bm25\n"
     )
     return paths
