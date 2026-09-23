@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import numpy as np
 
-from src.cluster import (
+from embeddings_playground.cluster import (
     choose_k,
     cluster_corpus,
     kmeans_cluster,
     representative_members,
 )
-from src.corpus import Document
+from embeddings_playground.corpus import Document
 from tests.conftest import ArrayProvider
 
 

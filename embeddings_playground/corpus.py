@@ -8,11 +8,13 @@ from dataclasses import dataclass
 from typing import List, Optional
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-REPO_ROOT = os.path.dirname(_HERE)
-DATA_DIR = os.path.join(REPO_ROOT, "data")
+# The bundled datasets ship inside the package (package-data), so they are
+# found both from a git checkout and from a `pip install`.
+DATA_DIR = os.path.join(_HERE, "data")
 
 CORPUS_PATH = os.path.join(DATA_DIR, "corpus.json")
 EVAL_PATH = os.path.join(DATA_DIR, "eval.json")
+DEDUP_SAMPLE_PATH = os.path.join(DATA_DIR, "dedup_sample.csv")
 
 
 @dataclass(frozen=True)

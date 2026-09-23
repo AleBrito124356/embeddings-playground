@@ -26,10 +26,20 @@ from typing import List, Optional, Sequence
 
 import numpy as np
 
-from .corpus import REPO_ROOT
 from .errors import NIM_SIGNUP_MESSAGE, MissingAPIKey, ProviderUnavailable
 
-CACHE_DIR = os.path.join(REPO_ROOT, ".cache", "embeddings")
+
+def cache_dir() -> str:
+    """Where vectors are cached.
+
+    ``EMBEDDINGS_PLAYGROUND_CACHE_DIR`` wins; otherwise ``./.cache/embeddings``
+    relative to the current working directory (the repo root when you run
+    ``python cli.py`` from a checkout, exactly as before packaging).
+    """
+    return os.getenv("EMBEDDINGS_PLAYGROUND_CACHE_DIR") or os.path.join(
+        os.getcwd(), ".cache", "embeddings"
+    )
+
 
 QUERY = "query"
 PASSAGE = "passage"
@@ -43,7 +53,7 @@ class EmbeddingCache:
     """A tiny JSON-backed cache: sha256(input_type + text) -> vector."""
 
     def __init__(self, namespace: str) -> None:
-        self.path = os.path.join(CACHE_DIR, f"{namespace}.json")
+        self.path = os.path.join(cache_dir(), f"{namespace}.json")
         self._store: dict = {}
         self._dirty = False
         if os.path.exists(self.path):

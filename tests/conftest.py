@@ -8,7 +8,8 @@ import sys
 import numpy as np
 import pytest
 
-# Make the repo root importable so `import src...` works under pytest.
+# Make the repo root importable so `import embeddings_playground` works under
+# pytest even without `pip install -e .`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 

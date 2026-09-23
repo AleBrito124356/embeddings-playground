@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from src.dedup import (
+from embeddings_playground.dedup import (
     dedup_dataframe,
     find_near_duplicates,
     group_duplicates,

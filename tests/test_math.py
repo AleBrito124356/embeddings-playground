@@ -7,7 +7,7 @@ import math
 import numpy as np
 import pytest
 
-from src.metrics import (
+from embeddings_playground.metrics import (
     average_recall_at_k,
     cosine_similarity,
     cosine_similarity_matrix,
