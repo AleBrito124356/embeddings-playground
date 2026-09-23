@@ -47,3 +47,10 @@ def blobs():
             points.append(center + rng.normal(scale=0.25, size=5))
             labels.append(cid)
     return np.asarray(points), np.asarray(labels)
+
+
+@pytest.fixture(autouse=True)
+def _wide_console(monkeypatch):
+    """rich wraps at 80 columns when not attached to a terminal; widen it so
+    assertions on printed tables do not depend on where a line happens to wrap."""
+    monkeypatch.setenv("COLUMNS", "200")

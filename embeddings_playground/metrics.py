@@ -7,7 +7,8 @@ builds on these functions.
 
 from __future__ import annotations
 
-from typing import Iterable, List, Sequence, Tuple
+import math
+from typing import Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -110,5 +111,45 @@ def average_recall_at_k(
     values = [
         recall_at_k(ranked, relevant, k)
         for ranked, relevant in zip(ranked_lists, relevant_lists)
+    ]
+    return float(np.mean(values))
+
+
+def first_relevant_rank(ranked_ids: Iterable[str], relevant_ids: Iterable[str]) -> Optional[int]:
+    """1-based rank of the first relevant id, or ``None`` if none is ranked."""
+    relevant = set(relevant_ids)
+    for rank, doc_id in enumerate(ranked_ids, start=1):
+        if doc_id in relevant:
+            return rank
+    return None
+
+
+def ndcg_at_k(ranked_ids: Iterable[str], relevant_ids: Iterable[str], k: int) -> float:
+    """Normalised discounted cumulative gain at ``k`` with binary relevance.
+
+    DCG@k = sum over the top-k positions i (1-based) of rel_i / log2(i + 1);
+    it is divided by the DCG of an ideal ranking that puts every relevant id
+    first. 1.0 means all relevant ids occupy the top positions.
+    """
+    relevant = set(relevant_ids)
+    if not relevant or k <= 0:
+        return 0.0
+    dcg = sum(
+        1.0 / math.log2(i + 1)
+        for i, doc_id in enumerate(list(ranked_ids)[:k], start=1)
+        if doc_id in relevant
+    )
+    ideal = sum(1.0 / math.log2(i + 1) for i in range(1, min(k, len(relevant)) + 1))
+    return dcg / ideal
+
+
+def mean_ndcg_at_k(
+    ranked_lists: Sequence[Iterable[str]], relevant_lists: Sequence[Iterable[str]], k: int
+) -> float:
+    """Mean nDCG@k across several queries."""
+    if not ranked_lists:
+        return 0.0
+    values = [
+        ndcg_at_k(ranked, relevant, k) for ranked, relevant in zip(ranked_lists, relevant_lists)
     ]
     return float(np.mean(values))

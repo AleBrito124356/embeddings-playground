@@ -61,8 +61,11 @@ def run_demo(out_dir: str = "results/demo", method: str = "pca") -> Dict[str, st
     run_cluster(provider_name="hash", use_nim=False)
 
     section("3/5  compare: retrieval bake-off on the bundled eval set")
-    result = run_bakeoff(["hash"])
+    result = run_bakeoff(["hash", "bm25"])
     render_bakeoff(result)
+    paths["bakeoff_json"], paths["bakeoff_md"] = result.write_report(
+        os.path.join(out_dir, "bakeoff")
+    )
 
     section("4/5  viz: 2D map")
     png, html = visualize_corpus(

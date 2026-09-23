@@ -74,6 +74,16 @@ def _k_list(value: str) -> List[int]:
     return sorted(set(ks))
 
 
+def _non_negative_int(value: str) -> int:
+    try:
+        number = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"expected a whole number, got '{value}'") from exc
+    if number < 0:
+        raise argparse.ArgumentTypeError(f"must be >= 0, got {number}")
+    return number
+
+
 def _unit_interval(value: str) -> float:
     try:
         number = float(value)
@@ -161,8 +171,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_compare = sub.add_parser("compare", help="bake-off across embedding providers")
     p_compare.add_argument(
         "--providers",
-        default="nim,ollama,st,hash",
-        help="comma-separated provider list (unavailable ones are skipped)",
+        default="nim,ollama,st,hash,bm25",
+        help="comma-separated systems: nim, ollama, st, hash and the bm25 baseline "
+        "(unavailable providers are skipped with the reason)",
     )
     p_compare.add_argument(
         "--k", type=_k_list, default=[1, 3, 5], help="comma-separated k values for recall@k"
@@ -174,6 +185,19 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="eval queries file: .json, .jsonl or .csv with text + relevant ids "
         "(';'-separated in CSV). Required with --corpus.",
+    )
+    p_compare.add_argument(
+        "--bootstrap",
+        type=_non_negative_int,
+        default=2000,
+        help="paired-bootstrap resamples for the winner-vs-others CIs (0 disables)",
+    )
+    p_compare.add_argument("--seed", type=int, default=0, help="bootstrap seed (default: 0)")
+    p_compare.add_argument(
+        "--report",
+        default=None,
+        metavar="PREFIX",
+        help="also write PREFIX.json (every number, per query) and PREFIX.md",
     )
 
     # dedup ------------------------------------------------------------------
@@ -261,26 +285,31 @@ def main(argv=None) -> int:
             )
         elif args.command == "compare":
             from .compare import render_bakeoff, run_bakeoff
-            from .corpus import load_eval
+            from .corpus import load_corpus, load_eval
 
             providers = [p.strip() for p in args.providers.split(",") if p.strip()]
             documents = _load_docs(args)
-            queries = None
-            if args.eval or documents is not None:
-                if documents is not None and not args.eval:
-                    raise UsageError(
-                        "--corpus needs a matching --eval file for compare "
-                        "(queries with the ids of the documents that answer them)."
-                    )
-                from .corpus import load_corpus
-
-                queries = load_eval(
-                    args.eval, documents=documents if documents is not None else load_corpus()
+            if documents is not None and not args.eval:
+                raise UsageError(
+                    "--corpus needs a matching --eval file for compare "
+                    "(queries plus the ids of the documents that answer them)."
                 )
+            docs_for_eval = documents if documents is not None else load_corpus()
+            queries = load_eval(args.eval, documents=docs_for_eval)
             result = run_bakeoff(
-                providers, ks=args.k, documents=documents, queries=queries, use_cache=use_cache
+                providers,
+                ks=args.k,
+                documents=docs_for_eval,
+                queries=queries,
+                use_cache=use_cache,
+                bootstrap=args.bootstrap,
+                seed=args.seed,
             )
             render_bakeoff(result)
+            if args.report and result.scores:
+                json_path, md_path = result.write_report(args.report)
+                print(f"Report written to {json_path} and {md_path}")
+                print()
             if not result.scores:
                 return 1
         elif args.command == "dedup":

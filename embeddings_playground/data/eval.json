@@ -1,16 +1,322 @@
 [
-  {"id": "q01", "text": "how do I stop my code from breaking when I change it", "relevant": ["prog-04"]},
-  {"id": "q02", "text": "ship an app bundled with all of its dependencies", "relevant": ["prog-08"]},
-  {"id": "q03", "text": "the region around a black hole where light cannot get out", "relevant": ["space-02"]},
-  {"id": "q04", "text": "the biggest volcano anywhere in the solar system", "relevant": ["space-03"]},
-  {"id": "q05", "text": "turn the browned bits stuck to a pan into a sauce", "relevant": ["cook-06"]},
-  {"id": "q06", "text": "why should you let a steak rest after cooking", "relevant": ["cook-02"]},
-  {"id": "q07", "text": "earning interest on top of interest as your money grows", "relevant": ["fin-01"]},
-  {"id": "q08", "text": "a cheap way to invest in the entire stock market at once", "relevant": ["fin-03"]},
-  {"id": "q09", "text": "why does money left sitting in cash lose value", "relevant": ["fin-04"]},
-  {"id": "q10", "text": "how running is good for your heart", "relevant": ["health-01"]},
-  {"id": "q11", "text": "what happens in the brain while you are asleep", "relevant": ["health-02"]},
-  {"id": "q12", "text": "how do vaccines protect you from getting sick", "relevant": ["health-05"]},
-  {"id": "q13", "text": "spreading your money across assets to lower risk", "relevant": ["fin-02"]},
-  {"id": "q14", "text": "keeping broccoli bright green after boiling it", "relevant": ["cook-03"]}
+  {
+    "id": "q01",
+    "kind": "paraphrase",
+    "text": "how do I stop my code from breaking when I change it",
+    "relevant": [
+      "prog-04"
+    ]
+  },
+  {
+    "id": "q02",
+    "kind": "lexical",
+    "text": "ship an app bundled with all of its dependencies",
+    "relevant": [
+      "prog-08"
+    ]
+  },
+  {
+    "id": "q03",
+    "kind": "lexical",
+    "text": "the region around a black hole where light cannot get out",
+    "relevant": [
+      "space-02"
+    ]
+  },
+  {
+    "id": "q04",
+    "kind": "lexical",
+    "text": "the biggest volcano anywhere in the solar system",
+    "relevant": [
+      "space-03"
+    ]
+  },
+  {
+    "id": "q05",
+    "kind": "lexical",
+    "text": "turn the browned bits stuck to a pan into a sauce",
+    "relevant": [
+      "cook-06"
+    ]
+  },
+  {
+    "id": "q06",
+    "kind": "lexical",
+    "text": "why should you let a steak rest after cooking",
+    "relevant": [
+      "cook-02"
+    ]
+  },
+  {
+    "id": "q07",
+    "kind": "lexical",
+    "text": "earning interest on top of interest as your money grows",
+    "relevant": [
+      "fin-01"
+    ]
+  },
+  {
+    "id": "q08",
+    "kind": "lexical",
+    "text": "a cheap way to invest in the entire stock market at once",
+    "relevant": [
+      "fin-03"
+    ]
+  },
+  {
+    "id": "q09",
+    "kind": "lexical",
+    "text": "why does money left sitting in cash lose value",
+    "relevant": [
+      "fin-04"
+    ]
+  },
+  {
+    "id": "q10",
+    "kind": "lexical",
+    "text": "how running is good for your heart",
+    "relevant": [
+      "health-01"
+    ]
+  },
+  {
+    "id": "q11",
+    "kind": "lexical",
+    "text": "what happens in the brain while you are asleep",
+    "relevant": [
+      "health-02"
+    ]
+  },
+  {
+    "id": "q12",
+    "kind": "lexical",
+    "text": "how do vaccines protect you from getting sick",
+    "relevant": [
+      "health-05"
+    ]
+  },
+  {
+    "id": "q13",
+    "kind": "lexical",
+    "text": "spreading your money across assets to lower risk",
+    "relevant": [
+      "fin-02"
+    ]
+  },
+  {
+    "id": "q14",
+    "kind": "lexical",
+    "text": "keeping broccoli bright green after boiling it",
+    "relevant": [
+      "cook-03"
+    ]
+  },
+  {
+    "id": "q15",
+    "kind": "paraphrase",
+    "text": "compact one-line syntax to create an array from another sequence",
+    "relevant": [
+      "prog-01"
+    ]
+  },
+  {
+    "id": "q16",
+    "kind": "paraphrase",
+    "text": "how can teammates code separate changes in parallel and combine them later",
+    "relevant": [
+      "prog-02"
+    ]
+  },
+  {
+    "id": "q17",
+    "kind": "paraphrase",
+    "text": "a dictionary structure that retrieves stored entries almost instantly by name",
+    "relevant": [
+      "prog-03"
+    ]
+  },
+  {
+    "id": "q18",
+    "kind": "paraphrase",
+    "text": "catching wrong variable kinds without executing anything",
+    "relevant": [
+      "prog-05"
+    ]
+  },
+  {
+    "id": "q19",
+    "kind": "paraphrase",
+    "text": "a routine that invokes itself on shrinking pieces until it reaches a stopping point",
+    "relevant": [
+      "prog-06"
+    ]
+  },
+  {
+    "id": "q20",
+    "kind": "paraphrase",
+    "text": "web endpoints that let clients read or change records",
+    "relevant": [
+      "prog-07"
+    ]
+  },
+  {
+    "id": "q21",
+    "kind": "paraphrase",
+    "text": "the new orbiting instrument that captures heat glow from distant galaxies",
+    "relevant": [
+      "space-01"
+    ]
+  },
+  {
+    "id": "q22",
+    "kind": "paraphrase",
+    "text": "why icy visitors from the outer system sprout bright streamers near our star",
+    "relevant": [
+      "space-04"
+    ]
+  },
+  {
+    "id": "q23",
+    "kind": "paraphrase",
+    "text": "how often the orbiting crewed lab goes around our planet",
+    "relevant": [
+      "space-05"
+    ]
+  },
+  {
+    "id": "q24",
+    "kind": "paraphrase",
+    "text": "collapsed stellar remnants packed so tightly a teaspoon would be incredibly heavy",
+    "relevant": [
+      "space-06"
+    ]
+  },
+  {
+    "id": "q25",
+    "kind": "paraphrase",
+    "text": "what the bands circling the sixth planet consist of",
+    "relevant": [
+      "space-07"
+    ]
+  },
+  {
+    "id": "q26",
+    "kind": "paraphrase",
+    "text": "the unit astronomers use for how far a beam goes in twelve months",
+    "relevant": [
+      "space-08"
+    ]
+  },
+  {
+    "id": "q27",
+    "kind": "paraphrase",
+    "text": "why browning a steak on a scorching skillet makes it taste richer",
+    "relevant": [
+      "cook-01"
+    ]
+  },
+  {
+    "id": "q28",
+    "kind": "paraphrase",
+    "text": "why bakers add a little sodium chloride to sugary treats",
+    "relevant": [
+      "cook-04"
+    ]
+  },
+  {
+    "id": "q29",
+    "kind": "paraphrase",
+    "text": "working the loaf mixture by hand to make it elastic",
+    "relevant": [
+      "cook-05"
+    ]
+  },
+  {
+    "id": "q30",
+    "kind": "paraphrase",
+    "text": "how to make a creamy sandwich spread by beating fat drop by drop",
+    "relevant": [
+      "cook-07"
+    ]
+  },
+  {
+    "id": "q31",
+    "kind": "paraphrase",
+    "text": "warming seeds in an ungreased skillet so they smell stronger before milling",
+    "relevant": [
+      "cook-08"
+    ]
+  },
+  {
+    "id": "q32",
+    "kind": "paraphrase",
+    "text": "the number banks look at to judge how much a loan will cost you",
+    "relevant": [
+      "fin-05"
+    ]
+  },
+  {
+    "id": "q33",
+    "kind": "paraphrase",
+    "text": "putting the same sum into shares every month no matter where the market is",
+    "relevant": [
+      "fin-06"
+    ]
+  },
+  {
+    "id": "q34",
+    "kind": "paraphrase",
+    "text": "lending to a government in exchange for scheduled coupons and your money back at the end",
+    "relevant": [
+      "fin-07"
+    ]
+  },
+  {
+    "id": "q35",
+    "kind": "paraphrase",
+    "text": "a rainy day stash in case you get laid off",
+    "relevant": [
+      "fin-08"
+    ]
+  },
+  {
+    "id": "q36",
+    "kind": "paraphrase",
+    "text": "why drinking plenty of water matters",
+    "relevant": [
+      "health-03"
+    ]
+  },
+  {
+    "id": "q37",
+    "kind": "paraphrase",
+    "text": "eating plants with roughage to nourish the microbes in your intestines",
+    "relevant": [
+      "health-04"
+    ]
+  },
+  {
+    "id": "q38",
+    "kind": "paraphrase",
+    "text": "loosening up muscles to move more freely and avoid getting hurt",
+    "relevant": [
+      "health-06"
+    ]
+  },
+  {
+    "id": "q39",
+    "kind": "paraphrase",
+    "text": "how constant anxiety wrecks your rest and your weight",
+    "relevant": [
+      "health-07"
+    ]
+  },
+  {
+    "id": "q40",
+    "kind": "paraphrase",
+    "text": "which nutrient we make when outdoors on bright days that keeps the skeleton healthy",
+    "relevant": [
+      "health-08"
+    ]
+  }
 ]

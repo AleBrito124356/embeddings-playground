@@ -11,8 +11,11 @@ from embeddings_playground.metrics import (
     average_recall_at_k,
     cosine_similarity,
     cosine_similarity_matrix,
+    first_relevant_rank,
     l2_normalize,
+    mean_ndcg_at_k,
     mean_reciprocal_rank,
+    ndcg_at_k,
     precision_at_k,
     rank_indices,
     recall_at_k,
@@ -103,3 +106,32 @@ def test_mean_reciprocal_rank_and_average_recall():
     assert mean_reciprocal_rank(ranked, relevant) == pytest.approx(0.75)
     assert average_recall_at_k(ranked, relevant, k=1) == pytest.approx(0.5)
     assert average_recall_at_k(ranked, relevant, k=2) == pytest.approx(1.0)
+
+
+def test_ndcg_single_relevant_hand_computed():
+    # relevant at rank 2: DCG = 1/log2(3); ideal DCG = 1/log2(2) = 1
+    assert ndcg_at_k(["a", "b", "c"], ["b"], k=3) == pytest.approx(1 / math.log2(3))
+    assert ndcg_at_k(["a", "b", "c"], ["a"], k=1) == pytest.approx(1.0)
+    assert ndcg_at_k(["a", "b", "c"], ["c"], k=2) == 0.0
+
+
+def test_ndcg_two_relevant_hand_computed():
+    # relevant at ranks 1 and 3: DCG = 1 + 1/log2(4) = 1.5
+    # ideal: ranks 1 and 2 -> 1 + 1/log2(3) = 1.6309...
+    expected = 1.5 / (1 + 1 / math.log2(3))
+    assert ndcg_at_k(["a", "b", "c", "d"], ["a", "c"], k=3) == pytest.approx(expected)
+    assert expected == pytest.approx(0.91972, abs=1e-5)
+
+
+def test_ndcg_ideal_is_capped_at_k():
+    # 3 relevant docs but k=2: a perfect top-2 is still a perfect score.
+    assert ndcg_at_k(["a", "b", "x"], ["a", "b", "c"], k=2) == pytest.approx(1.0)
+    assert ndcg_at_k(["a"], [], k=3) == 0.0
+
+
+def test_mean_ndcg_and_first_relevant_rank():
+    ranked = [["a", "b"], ["b", "a"]]
+    relevant = [["a"], ["a"]]
+    assert mean_ndcg_at_k(ranked, relevant, k=2) == pytest.approx((1 + 1 / math.log2(3)) / 2)
+    assert first_relevant_rank(["x", "y", "a"], ["a"]) == 3
+    assert first_relevant_rank(["x"], ["a"]) is None
